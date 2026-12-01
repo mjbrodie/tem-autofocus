@@ -1,0 +1,48 @@
+# Conda environment for TEM autofocus ML project (simulation + training).
+#
+# Create with:   conda env create -f environment.yml
+# Activate with: conda activate tem-autofocus
+# Update after editing this file with: conda env update -f environment.yml --prune
+#
+# IMPORTANT: cupy and pytorch must be built against the SAME major CUDA
+# version, or you risk silent GPU context conflicts. Check your driver's
+# supported CUDA version first (`nvidia-smi` shows the max supported
+# version in the top-right), then adjust `cuda-version` and `pytorch-cuda`
+# below to match. This file assumes CUDA 12.1 -- note that as of CUDA 12,
+# the old standalone `cudatoolkit` conda package no longer exists; conda-forge
+# packages now depend directly on the individual CUDA libraries they need,
+# and `cuda-version` is the metapackage used to pin a consistent version
+# across packages instead.
+
+name: tem-autofocus
+channels:
+  - conda-forge
+  - pytorch
+  - nvidia
+dependencies:
+  - python=3.11
+  - cuda-version=12.1       # pins the CUDA version used by cupy, pytorch-cuda, etc.
+
+  # --- simulation (abTEM + CuPy) ---
+  - abtem
+  - cupy
+  - ase                     # atomic structure building, used heavily by abTEM
+  - dask
+  - zarr
+
+  # --- training (PyTorch) ---
+  - pytorch
+  - torchvision
+  - pytorch-cuda=12.1       # match the cuda-version pin above
+
+  # --- general scientific stack ---
+  - numpy
+  - scipy
+  - matplotlib
+  - h5py                    # for reading .nhdf / Nion Swift files
+  - jupyterlab
+
+  # --- pip-only extras ---
+  - pip
+  - pip:
+      - nionswift-io        # optional: native Nion Swift file support, if needed beyond raw h5py access

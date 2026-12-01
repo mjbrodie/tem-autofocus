@@ -1,0 +1,18 @@
+# generated data and model weights (large, reproducible)
+data/*
+!data/README.md
+!data/*.cif
+*.pt
+*.npz
+
+# plots and previews made by the tools
+dataset_preview.png
+pred_vs_true*.png
+*_images.png
+
+# python / editors
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
