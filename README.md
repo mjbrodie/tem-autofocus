@@ -131,6 +131,7 @@ dependent window. Those files have a different label meaning; do not mix them wi
 | `--save-images` | off | also write one PNG per image to `OUT/images/`, named like `SrTiO3_Sample 0_C10=-2.23.png` |
 | `--progress` | off | live progress bar within a sample |
 | `--device` | cpu | `gpu` if available |
+| `--max-batch` | auto | probe positions propagated at once; a smaller integer (e.g. 8) uses less GPU memory. Does not change the images. |
 | `--quick` | off | tiny, fast settings for testing the plumbing |
 
 ### Cost (rough, measured)

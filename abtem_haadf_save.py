@@ -127,7 +127,7 @@ def make_potential(atoms, cfg: SimConfig):
     return abtem.Potential(atoms, gpts=cfg.gpts, slice_thickness=cfg.slice_thickness)
 
 
-def simulate_haadf_series(potential, defocus_values_nm, cfg: SimConfig):
+def simulate_haadf_series(potential, defocus_values_nm, cfg: SimConfig, max_batch="auto"):
     """
     Scan ONE unit cell of the structure for every defocus value at once.
 
@@ -157,7 +157,9 @@ def simulate_haadf_series(potential, defocus_values_nm, cfg: SimConfig):
         endpoint=False,
     )
     haadf = abtem.AnnularDetector(inner=cfg.haadf_inner, outer=cfg.haadf_outer)
-    return probe.scan(potential, scan=scan, detectors=haadf).compute()
+    # max_batch = how many probe positions are propagated at once. "auto" lets abTEM decide; a smaller
+    # integer uses less (GPU) memory per step, which can matter on a small card.
+    return probe.scan(potential, scan=scan, detectors=haadf, max_batch=max_batch).compute()
 
 
 def _rotate_and_crop(images, rotate_deg: float, crop_px: int | None):

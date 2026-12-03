@@ -239,7 +239,7 @@ def generate_sample(idx: int, args, base_cfg: SimConfig):
 
     # ---- simulate ----
     potential = make_potential(build_structure(cfg, unit_cell=unit), cfg)
-    raw = simulate_haadf_series(potential, sim_c10, cfg)          # noise-free, one unit cell
+    raw = simulate_haadf_series(potential, sim_c10, cfg, max_batch=args.max_batch)   # noise-free, one unit cell
     arr = np.asarray(raw.array)
     contrast = arr.std(axis=(1, 2)) / arr.mean(axis=(1, 2))
     peak = estimate_best_focus(grid, contrast)       # DIAGNOSTIC ONLY (None if not bracketed); never used for labels
@@ -338,9 +338,13 @@ def parse_args():
                    help="also write one PNG per image into OUT/images/, named like 'SrTiO3_Sample 0_C10=-2.23.png'")
     p.add_argument("--progress", action="store_true",
                    help="show a live progress bar inside each sample (useful for long, thick-sample runs)")
+    p.add_argument("--max-batch", default="auto",
+                   help="probe positions propagated at once: 'auto' (default) or an integer such as 8. "
+                        "Smaller values use less GPU memory; try 8 if a small GPU warns about cuFFT plans.")
     p.add_argument("--device", choices=["cpu", "gpu"], default="cpu")
     p.add_argument("--quick", action="store_true", help="tiny/fast settings for testing the plumbing")
     args = p.parse_args()
+    args.max_batch = int(args.max_batch) if str(args.max_batch).isdigit() else args.max_batch
     if args.quick:
         args.sampling, args.num_configs, args.defocus_step, args.min_lateral = 0.07, 1, 3.0, 10.0
     for path in args.cif:
