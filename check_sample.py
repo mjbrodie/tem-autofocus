@@ -39,4 +39,4 @@ for c, l in zip(c10, labels):
 peak = meta.get("contrast_peak_c10_nm")
 print(f"\nFitted contrast peak (diagnostic): {peak if peak is not None else 'not bracketed'} nm; "
       f"a peak far from 0 means the sharpest image is not at the middle of the sample")
-print("Settings:", {k: meta[k] for k in meta if k in ("thickness_nm", "sigma_ang", "dose_e_per_ang2", "num_configs")})
+print("Settings:", {k: meta[k] for k in meta if k in ("thickness_nm", "fov_cells", "pixel_size_ang", "sigma_ang", "dose_e_per_ang2", "num_configs")})

@@ -25,6 +25,14 @@ sample, whatever its thickness. The image contrast curve (std/mean) is still com
 and saved (grid_contrast) so you can see where the sharpest image really is, but it is
 only a diagnostic: it never changes a label or removes an image.
 
+FIELD OF VIEW
+-------------
+Every image is --image-size pixels square. By default every sample has the same pixel size, so the
+same field of view (about 10 SrTiO3 unit cells). With --fov-cells MIN MAX each sample draws its own
+field of view and the pixel size follows from it, so the model sees different magnifications.
+The dose is per unit area (e-/A^2), so a larger pixel collects more electrons: low-magnification
+images are less noisy per pixel than high-magnification ones.
+
 SPLITS
 ------
 Whole samples go to train / val / test (about 80/10/10), never individual images, so
@@ -201,12 +209,22 @@ def generate_sample(idx: int, args, base_cfg: SimConfig):
     # random stream so adding it did not change any of the other per-sample choices.
     phonon_seed = int(np.random.default_rng([args.seed, idx, 11]).integers(0, 2**31 - 1))
 
+    # Field of view. The image is always --image-size pixels, so a wider field of view means a larger
+    # pixel size (lower magnification). Without --fov-cells every sample uses the default pixel size.
+    # This draw comes from its OWN random stream, so it changes none of the other per-sample choices.
+    if args.fov_cells:
+        fov_cells = float(np.random.default_rng([args.seed, idx, 13]).uniform(*args.fov_cells))
+        pixel_size = fov_cells * ax / args.image_size          # Angstrom per pixel
+    else:
+        pixel_size = base_cfg.final_sampling
+        fov_cells = args.image_size * pixel_size / ax
+
     # tile the one scanned cell enough to survive rotation + crop (needs ~1.5x the image)
     need_px = math.ceil(1.5 * args.image_size)
-    tiles = (math.ceil(need_px * base_cfg.final_sampling / ax),
-             math.ceil(need_px * base_cfg.final_sampling / ay))
+    tiles = (math.ceil(need_px * pixel_size / ax),
+             math.ceil(need_px * pixel_size / ay))
     cfg = replace(base_cfg, repetitions=(nx, ny, nz), sigma=sigma, dose_per_area=dose,
-                  tiles=tiles, use_frozen_phonons=True, seed=phonon_seed)
+                  tiles=tiles, use_frozen_phonons=True, seed=phonon_seed, final_sampling=pixel_size)
 
     # ---- through-focus window (C10 in nm; 0 = MIDDLE of the sample, + above, - below) ----
     # The sample is stationary and C10 = 0 is the reference, so the window does not depend on the
@@ -238,6 +256,7 @@ def generate_sample(idx: int, args, base_cfg: SimConfig):
         thickness_nm=round(thickness_nm, 3), rotation_deg=round(rotation, 2),
         sigma_ang=round(sigma, 4), dose_e_per_ang2=round(dose, 1), num_configs=cfg.num_configs,
         repetitions=[nx, ny, nz], n_images=int(keep.sum()),
+        pixel_size_ang=round(pixel_size, 4), fov_cells=round(fov_cells, 2),
         contrast_peak_c10_nm=None if peak is None else round(peak, 3),
         label="c10_mid_sample", c10_origin="mid_sample",
     )
@@ -261,9 +280,13 @@ def write_manifest(out_dir: Path, args, base_cfg: SimConfig):
         meta["file"] = f.name
         meta["split"] = assign_split(meta["idx"], meta["structure"], meta.get("seed", args.seed), args.holdout)
         samples.append(meta)
+    fovs = [s["fov_cells"] for s in samples if "fov_cells" in s]
+    pxs = [s["pixel_size_ang"] for s in samples if "pixel_size_ang" in s]
     manifest = dict(
         settings=dict(image_size=args.image_size, max_defocus_nm=args.max_defocus_nm,
-                      label="c10_mid_sample", pixel_size_ang=base_cfg.final_sampling,
+                      label="c10_mid_sample", pixel_size_ang=base_cfg.final_sampling,   # nominal; each sample's own is in its meta
+                      pixel_size_range_ang=[min(pxs), max(pxs)] if pxs else None,
+                      fov_cells_range=[min(fovs), max(fovs)] if fovs else None,
                       energy_ev=base_cfg.energy_ev, semiangle_cutoff_mrad=base_cfg.semiangle_cutoff,
                       haadf_mrad=[base_cfg.haadf_inner, base_cfg.haadf_outer],
                       c12_nm=base_cfg.c12_nm, phi12_deg=base_cfg.phi12_deg,
@@ -298,6 +321,11 @@ def parse_args():
                    help="sample thickness range in nm for every 3D structure (e.g. --thickness-nm 70 80). "
                         "Default: each structure's own range from the library (2-12 nm). "
                         "Overrides the 3 nm cap that --quick applies.")
+    p.add_argument("--fov-cells", type=float, nargs=2, default=None, metavar=("MIN", "MAX"),
+                   help="field of view in unit cells across the image, drawn uniformly per sample "
+                        "(e.g. --fov-cells 7 15). The image stays --image-size pixels, so the pixel size "
+                        "changes: fov = pixel size x image size / cell edge. Default: every sample uses "
+                        "the default pixel size (0.3125 A, about 10 cells of SrTiO3).")
     p.add_argument("--min-lateral", type=float, default=12.0,
                    help="min simulation cell width, Angstrom (use ~30-40 for thick samples)")
     p.add_argument("--min-images", type=int, default=6)
@@ -374,7 +402,7 @@ def main():
             save_png_images(out_dir, arrays)
         done += 1
         print(f"[{k + 1}/{args.n_samples}] sample {idx}: {meta['structure']:9s} "
-              f"{meta['thickness_nm']:5.1f} nm, {meta['n_images']:2d} images, "
+              f"{meta['thickness_nm']:5.1f} nm, FOV {meta['fov_cells']:4.1f} cells, {meta['n_images']:2d} images, "
               f"contrast peak {meta['contrast_peak_c10_nm'] if meta['contrast_peak_c10_nm'] is not None else float('nan'):+6.1f} nm, {assign_split(idx, meta['structure'], args.seed, args.holdout):11s}"
               f" ({time.time() - t0:.0f} s)")
 

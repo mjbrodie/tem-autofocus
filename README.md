@@ -64,11 +64,12 @@ and resumable.
 | Vibration pattern (phonons) | Gaussian shifts, sigma uniform 0.04-0.12 Angstrom, own `phonon_seed` | inside abTEM (we choose sigma and seed) |
 | Rotation | uniform 0-360 degrees | after abTEM |
 | Dose | `--dose` times a log-uniform factor 0.5-2 | after abTEM |
+| Field of view / pixel size | with `--fov-cells MIN MAX`: uniform in that range, own random stream (default: fixed) | after abTEM |
 | Noise | Poisson + Gaussian, own `noise_seed` | after abTEM |
 | Train/val/test split | separate random stream, about 80/10/10, by whole sample | when `manifest.json` is written |
 
-Not randomised: voltage, probe aperture, detector angles, astigmatism (fixed at zero), blur, pixel size,
-background noise level, where the scan starts in the cell.
+Not randomised: voltage, probe aperture, detector angles, astigmatism (fixed at zero), blur, background noise
+level, where the scan starts in the cell, and (unless you pass `--fov-cells`) the pixel size.
 
 ### The C10 convention
 
@@ -123,6 +124,7 @@ dependent window. Those files have a different label meaning; do not mix them wi
 | `--min-lateral` | 12 | minimum cell width, Angstrom (use more for thick samples) |
 | `--dose` | 1e5 | base dose, e-/Angstrom^2 |
 | `--image-size` | 128 | output pixels |
+| `--fov-cells MIN MAX` | off | field of view in unit cells across the image, drawn per sample (e.g. `7 15`). The image stays `--image-size` pixels, so the pixel size changes (7 cells = 0.21 A/px, 15 cells = 0.46 A/px for SrTiO3). Default is one fixed pixel size (0.3125 A, about 10 cells). The dose is per area, so larger pixels are less noisy. |
 | `--cif` | | add your own structure file (name = file stem) |
 | `--structures` | all | restrict to some names (e.g. `SrTiO3`) |
 | `--holdout` | | keep a structure out of training as `test_unseen` |
