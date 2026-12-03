@@ -16,3 +16,4 @@ __pycache__/
 .ipynb_checkpoints/
 .vscode/
 .DS_Store
+hardware_report_*.json

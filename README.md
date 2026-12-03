@@ -22,6 +22,7 @@ Nion data, so nothing here should be trusted on the instrument until that check 
 | `inspect_dataset.py` | Contact sheet of several samples (`--n-samples`, `--out`). |
 | `view_sample.py` | Draws the images of ONE sample: `python view_sample.py data/<run>/sample_000000.npz` |
 | `check_sample.py` | Prints one sample's contrast curve and labels as tables: `python check_sample.py data/<run>/sample_000000.npz` |
+| `compare_hardware.py` | Benchmarks a machine (memory speed, arithmetic, FFTs, a small real simulation, CPU vs GPU). Run on each computer and compare the reports. |
 | `check_gpu.py`, `environment.yml` | GPU check and the conda environment (`tem-autofocus`). |
 
 Run everything inside the `tem-autofocus` conda environment (Anaconda Prompt on Windows).
